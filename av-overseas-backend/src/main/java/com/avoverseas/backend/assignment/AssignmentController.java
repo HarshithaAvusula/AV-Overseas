@@ -51,7 +51,7 @@ public class AssignmentController {
                 .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
     }
 
-    public record CreateAssignmentRequest(String title, String subject, String description, String instructions, String deadline, Integer wordCount) {}
+    public record CreateAssignmentRequest(String title, String subject, String description, String instructions, String deadline, Integer wordCount, String universityName) {}
     public record StatusUpdateRequest(String status, String description) {}
     public record AssignExpertRequest(String expertId) {}
 
@@ -66,12 +66,15 @@ public class AssignmentController {
         Assignment assignment = Assignment.builder()
                 .studentId(user.getId())
                 .title(req.title())
+                .universityName(req.universityName() != null && !req.universityName().isBlank() ? req.universityName() : "Not Specified")
                 .subject(req.subject())
                 .description(req.description())
                 .instructions(req.instructions())
                 .deadline(Instant.parse(req.deadline()))
                 .wordCount(req.wordCount())
                 .status(AssignmentStatus.PENDING_PAYMENT)
+                .paymentPercentage(0)
+                .paidAmount(java.math.BigDecimal.ZERO)
                 .createdAt(Instant.now())
                 .updatedAt(Instant.now())
                 .build();

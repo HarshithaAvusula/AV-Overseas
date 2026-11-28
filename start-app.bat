@@ -7,7 +7,12 @@ echo.
 
 set "ROOT_DIR=%~dp0"
 set "MAVEN_BIN=%ROOT_DIR%maven\apache-maven-3.9.6\bin"
-set "PATH=%MAVEN_BIN%;%PATH%"
+if "%JAVA_HOME%"=="" (
+    if exist "C:\Program Files\Microsoft\jdk-21.0.13.102-hotspot" (
+        set "JAVA_HOME=C:\Program Files\Microsoft\jdk-21.0.13.102-hotspot"
+    )
+)
+set "PATH=%MAVEN_BIN%;%JAVA_HOME%\bin;C:\Program Files\nodejs;%PATH%"
 
 echo [1/3] Launching Spring Boot Backend on http://localhost:8080...
 start "AV-Overseas Backend (Port 8080)" cmd /k "cd /d "%ROOT_DIR%av-overseas-backend" && mvn spring-boot:run"

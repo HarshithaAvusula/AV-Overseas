@@ -34,6 +34,12 @@ public class Payment {
     @Column(nullable = false)
     private PaymentStatus status;
 
+    @Column(name = "payment_percentage")
+    private Integer paymentPercentage;
+
+    @Column(name = "milestone")
+    private String milestone;
+
     @Column(nullable = false)
     private Instant createdAt;
 
@@ -43,7 +49,7 @@ public class Payment {
     public Payment() {
     }
 
-    public Payment(UUID id, UUID assignmentId, UUID studentId, BigDecimal amount, String currency, String provider, String providerPaymentId, PaymentStatus status, Instant createdAt, Instant updatedAt) {
+    public Payment(UUID id, UUID assignmentId, UUID studentId, BigDecimal amount, String currency, String provider, String providerPaymentId, PaymentStatus status, Integer paymentPercentage, String milestone, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.assignmentId = assignmentId;
         this.studentId = studentId;
@@ -52,6 +58,8 @@ public class Payment {
         this.provider = provider;
         this.providerPaymentId = providerPaymentId;
         this.status = status;
+        this.paymentPercentage = paymentPercentage;
+        this.milestone = milestone;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -120,6 +128,22 @@ public class Payment {
         this.status = status;
     }
 
+    public Integer getPaymentPercentage() {
+        return paymentPercentage;
+    }
+
+    public void setPaymentPercentage(Integer paymentPercentage) {
+        this.paymentPercentage = paymentPercentage;
+    }
+
+    public String getMilestone() {
+        return milestone;
+    }
+
+    public void setMilestone(String milestone) {
+        this.milestone = milestone;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -149,6 +173,8 @@ public class Payment {
         private String provider;
         private String providerPaymentId;
         private PaymentStatus status;
+        private Integer paymentPercentage;
+        private String milestone;
         private Instant createdAt;
         private Instant updatedAt;
 
@@ -195,6 +221,16 @@ public class Payment {
             return this;
         }
 
+        public PaymentBuilder paymentPercentage(Integer paymentPercentage) {
+            this.paymentPercentage = paymentPercentage;
+            return this;
+        }
+
+        public PaymentBuilder milestone(String milestone) {
+            this.milestone = milestone;
+            return this;
+        }
+
         public PaymentBuilder createdAt(Instant createdAt) {
             this.createdAt = createdAt;
             return this;
@@ -206,7 +242,7 @@ public class Payment {
         }
 
         public Payment build() {
-            return new Payment(id, assignmentId, studentId, amount, currency, provider, providerPaymentId, status, createdAt, updatedAt);
+            return new Payment(id, assignmentId, studentId, amount, currency, provider, providerPaymentId, status, paymentPercentage, milestone, createdAt, updatedAt);
         }
     }
 }

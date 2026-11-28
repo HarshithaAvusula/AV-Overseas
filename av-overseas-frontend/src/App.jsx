@@ -23,7 +23,6 @@ const menusByRole = {
     { id: 'meetings', label: 'Meetings', icon: '📅' },
     { id: 'messages', label: 'Messages', icon: '💬' },
     { id: 'files', label: 'Files', icon: '📁' },
-    { id: 'earnings', label: 'Earnings', icon: '💰' },
     { id: 'profile', label: 'Profile', icon: '👤' },
     { id: 'availability', label: 'Availability', icon: '⚙️' }
   ],
@@ -38,6 +37,7 @@ const menusByRole = {
     { id: 'messages', label: 'Messages', icon: '💬' },
     { id: 'files', label: 'Files', icon: '📁' },
     { id: 'reports', label: 'Reports', icon: '📊' },
+    { id: 'database', label: 'Database', icon: '🗄️' },
     { id: 'settings', label: 'Settings', icon: '⚙️' }
   ]
 };
@@ -129,6 +129,7 @@ export default function App() {
 
   // New assignment Form states
   const [newTitle, setNewTitle] = useState('');
+  const [newUniversityName, setNewUniversityName] = useState('');
   const [newSubject, setNewSubject] = useState('Computer Science');
   const [newDesc, setNewDesc] = useState('');
   const [newInst, setNewInst] = useState('');
@@ -138,6 +139,15 @@ export default function App() {
   // S3 upload variables
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [uploadFileType, setUploadFileType] = useState('ORIGINAL_ASSIGNMENT');
+
+  // Database Management states
+  const [dbOverview, setDbOverview] = useState(null);
+  const [selectedDbTable, setSelectedDbTable] = useState('USERS');
+  const [dbTableData, setDbTableData] = useState(null);
+  const [dbTableSearch, setDbTableSearch] = useState('');
+  const [customSqlQuery, setCustomSqlQuery] = useState('SELECT * FROM USERS');
+  const [isQueryLoading, setIsQueryLoading] = useState(false);
+  const [dbError, setDbError] = useState('');
 
   const chatEndRef = useRef(null);
   const prevMessagesLength = useRef(0);
@@ -506,6 +516,62 @@ export default function App() {
     }
   };
 
+  const fetchDbOverview = async () => {
+    try {
+      const res = await fetch(`${API_BASE}/database/overview`, { headers: headers() });
+      if (res.ok) {
+        const data = await res.json();
+        setDbOverview(data);
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const fetchDbTable = async (tableName) => {
+    try {
+      setSelectedDbTable(tableName);
+      setDbTableData(null);
+      setDbError('');
+      const res = await fetch(`${API_BASE}/database/tables/${tableName}`, { headers: headers() });
+      if (res.ok) {
+        const data = await res.json();
+        setDbTableData(data);
+      } else {
+        const err = await res.json();
+        setDbError(err.error || 'Failed to fetch table data');
+      }
+    } catch (e) {
+      setDbError(e.message);
+    }
+  };
+
+  const handleExecuteCustomQuery = async (queryToRun) => {
+    const q = queryToRun || customSqlQuery;
+    if (!q) return;
+    setIsQueryLoading(true);
+    setDbError('');
+    try {
+      const res = await fetch(`${API_BASE}/database/query`, {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ query: q })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDbTableData(data);
+        setSelectedDbTable('CUSTOM_QUERY');
+      } else {
+        const err = await res.json();
+        setDbError(err.error || 'Query execution failed');
+      }
+    } catch (e) {
+      setDbError(e.message);
+    } finally {
+      setIsQueryLoading(false);
+    }
+  };
+
   const fetchChatHistory = async () => {
     if (!activeAssignment) return;
     try {
@@ -595,6 +661,7 @@ export default function App() {
         headers: headers(),
         body: JSON.stringify({
           title: newTitle,
+          universityName: newUniversityName,
           subject: newSubject,
           description: newDesc,
           instructions: newInst,
@@ -604,6 +671,7 @@ export default function App() {
       });
       if (res.ok) {
         setNewTitle('');
+        setNewUniversityName('');
         setNewDesc('');
         setNewInst('');
         setNewDeadline('');
@@ -903,6 +971,10 @@ export default function App() {
     setCurrentView(menuId);
     setActiveAssignment(null);
     setMobileMenuOpen(false);
+    if (menuId === 'database') {
+      fetchDbOverview();
+      fetchDbTable(selectedDbTable || 'USERS');
+    }
   };
 
   const handleOpenWorkspace = (assignment) => {
@@ -1043,7 +1115,8 @@ export default function App() {
       const active = assignments.filter(a => !['CLOSED', 'COMPLETED'].includes(a.status)).length;
       const reqMtgs = assignments.filter(a => a.status === 'REQUIREMENT_MEETING').length;
       const pendingReview = assignments.filter(a => a.status === 'ADMIN_REVIEW').length;
-      return { active, reqMtgs, pendingReview, earnings: '$1,240 USD' };
+      const completed = assignments.filter(a => ['CLOSED', 'COMPLETED'].includes(a.status)).length;
+      return { active, reqMtgs, pendingReview, completed };
     } else {
       // Admin Metrics
       const total = assignments.length;
@@ -1248,10 +1321,10 @@ export default function App() {
             {showSearchDropdown && headerSearch.trim().length > 0 && (
               <div className="search-results-dropdown">
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', padding: '0.25rem 0.5rem', fontWeight: '600', textTransform: 'uppercase' }}>
-                  Matching Projects ({assignments.filter(a => a.title.toLowerCase().includes(headerSearch.toLowerCase()) || a.subject.toLowerCase().includes(headerSearch.toLowerCase())).length})
+                  Matching Projects ({assignments.filter(a => a.title.toLowerCase().includes(headerSearch.toLowerCase()) || a.subject.toLowerCase().includes(headerSearch.toLowerCase()) || (a.universityName || '').toLowerCase().includes(headerSearch.toLowerCase())).length})
                 </div>
                 {assignments
-                  .filter(a => a.title.toLowerCase().includes(headerSearch.toLowerCase()) || a.subject.toLowerCase().includes(headerSearch.toLowerCase()))
+                  .filter(a => a.title.toLowerCase().includes(headerSearch.toLowerCase()) || a.subject.toLowerCase().includes(headerSearch.toLowerCase()) || (a.universityName || '').toLowerCase().includes(headerSearch.toLowerCase()))
                   .slice(0, 5)
                   .map(a => (
                     <div
@@ -1265,12 +1338,12 @@ export default function App() {
                     >
                       <div>
                         <div style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--text-primary)' }}>{a.title}</div>
-                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{a.subject} • {a.status}</div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--text-secondary)' }}>{a.subject}{a.universityName ? ` • ${a.universityName}` : ''} • {a.status}</div>
                       </div>
                       <span className="badge badge-info" style={{ fontSize: '0.65rem' }}>View</span>
                     </div>
                   ))}
-                {assignments.filter(a => a.title.toLowerCase().includes(headerSearch.toLowerCase()) || a.subject.toLowerCase().includes(headerSearch.toLowerCase())).length === 0 && (
+                {assignments.filter(a => a.title.toLowerCase().includes(headerSearch.toLowerCase()) || a.subject.toLowerCase().includes(headerSearch.toLowerCase()) || (a.universityName || '').toLowerCase().includes(headerSearch.toLowerCase())).length === 0 && (
                   <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', padding: '0.5rem', textAlign: 'center' }}>
                     No matching assignments found
                   </div>
@@ -1553,9 +1626,9 @@ export default function App() {
                       <span className="metric-desc">Drafts uploaded for admin quality checks</span>
                     </div>
                     <div className="metric-card">
-                      <span className="metric-label">This Month Earnings</span>
-                      <span className="metric-value" style={{ fontSize: '1.4rem' }}>{metrics.earnings}</span>
-                      <span className="metric-desc">Tutoring share payouts</span>
+                      <span className="metric-label">Completed Tasks</span>
+                      <span className="metric-value">{metrics.completed}</span>
+                      <span className="metric-desc">Successfully concluded tutoring cases</span>
                     </div>
                   </div>
                 </div>
@@ -1604,6 +1677,7 @@ export default function App() {
                         <tr>
                           <th>Subject</th>
                           <th>Topic</th>
+                          <th>University</th>
                           <th>Status</th>
                           <th>Deadline (Local)</th>
                           <th>Action</th>
@@ -1614,6 +1688,11 @@ export default function App() {
                           <tr key={a.id}>
                             <td><span className="badge badge-info">{a.subject}</span></td>
                             <td style={{ fontWeight: '500' }}>{a.title}</td>
+                            <td>
+                              <span style={{ fontSize: '0.85rem', color: a.universityName ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                                {a.universityName || '—'}
+                              </span>
+                            </td>
                             <td>
                               <span className={`badge ${
                                 a.status === 'PENDING_PAYMENT' ? 'badge-danger' : 
@@ -1651,6 +1730,7 @@ export default function App() {
                       <tr>
                         <th>Subject</th>
                         <th>Topic</th>
+                        <th>University</th>
                         <th>Status</th>
                         <th>Deadline</th>
                         <th>Action</th>
@@ -1661,6 +1741,11 @@ export default function App() {
                         <tr key={a.id}>
                           <td><span className="badge badge-info">{a.subject}</span></td>
                           <td style={{ fontWeight: '500' }}>{a.title}</td>
+                          <td>
+                            <span style={{ fontSize: '0.85rem', color: a.universityName ? 'var(--text-primary)' : 'var(--text-muted)' }}>
+                              {a.universityName || '—'}
+                            </span>
+                          </td>
                           <td>
                             <span className={`badge ${
                               a.status === 'PENDING_PAYMENT' ? 'badge-danger' : 
@@ -1705,6 +1790,29 @@ export default function App() {
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
+                    <label className="form-label">University Name</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="e.g. Harvard University, Stanford, ASU"
+                      value={newUniversityName}
+                      onChange={e => setNewUniversityName(e.target.value)}
+                      list="university-suggestions"
+                    />
+                    <datalist id="university-suggestions">
+                      <option value="Harvard University" />
+                      <option value="Stanford University" />
+                      <option value="Columbia University" />
+                      <option value="Carnegie Mellon University" />
+                      <option value="University of Washington" />
+                      <option value="Arizona State University" />
+                      <option value="University of Oxford" />
+                      <option value="University of Cambridge" />
+                      <option value="University of Toronto" />
+                    </datalist>
+                  </div>
+
+                  <div className="form-group">
                     <label className="form-label">Subject Domain</label>
                     <select className="form-select" value={newSubject} onChange={e => setNewSubject(e.target.value)}>
                       <option value="Computer Science">Computer Science</option>
@@ -1713,7 +1821,9 @@ export default function App() {
                       <option value="Academic Writing">Academic Writing</option>
                     </select>
                   </div>
+                </div>
 
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
                     <label className="form-label">Word Count Target</label>
                     <input
@@ -1721,6 +1831,17 @@ export default function App() {
                       className="form-input"
                       value={newWordCount}
                       onChange={e => setNewWordCount(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label">Requested Deadline (Your Local Timezone)</label>
+                    <input
+                      type="datetime-local"
+                      className="form-input"
+                      required
+                      value={newDeadline}
+                      onChange={e => setNewDeadline(e.target.value)}
                     />
                   </div>
                 </div>
@@ -1744,17 +1865,6 @@ export default function App() {
                       onChange={e => setNewDesc(e.target.value)}
                     />
                   </div>
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Requested Deadline (Your Local Timezone)</label>
-                  <input
-                    type="datetime-local"
-                    className="form-input"
-                    required
-                    value={newDeadline}
-                    onChange={e => setNewDeadline(e.target.value)}
-                  />
                 </div>
 
                 <button type="submit" className="btn btn-primary">
@@ -1940,24 +2050,304 @@ export default function App() {
             </div>
           )}
 
-          {/* VIEW: STUDENT PAYMENTS DIRECTORY (CLEAN & PROFESSIONAL) */}
+          {/* VIEW: PAYMENTS (STUDENT TRACK RECORD & ADMIN DIRECTORY) */}
           {currentView === 'payments' && !activeAssignment && (
             <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
-              {/* Compact Header & Filter Toolbar Aligned */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+              {user.role === 'STUDENT' ? (
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
-                      Student Payments Directory
-                    </h3>
-                    <span className="badge badge-success" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem', fontWeight: '700' }}>
-                      💳 {new Set((Array.isArray(paymentsList) ? paymentsList : []).map(p => p.studentId || p.studentEmail)).size} Students Paid Till Date
-                    </span>
+                  {/* Student Track Record Header */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <h3 style={{ fontSize: '1.3rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
+                          My Course Payments & Financial Track Record
+                        </h3>
+                        <span className="badge badge-success" style={{ fontSize: '0.78rem', padding: '0.3rem 0.7rem', fontWeight: '700' }}>
+                          🎓 Total Paid: ${(Array.isArray(paymentsList) ? paymentsList : []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toFixed(2)} USD
+                        </span>
+                      </div>
+                      <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.35rem', margin: 0 }}>
+                        Track record of your academic tuition paid till course completion, upcoming milestones, and verified receipts.
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
+                        onClick={() => { fetchPayments(); fetchAssignments(); }}
+                      >
+                        🔄 Refresh Ledger
+                      </button>
+                    </div>
                   </div>
-                  <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem', margin: 0 }}>
-                    Verified student deposits, transaction ledger, and payment receipts received via Razorpay.
-                  </p>
+
+                  {/* 4 Financial KPI Stat Cards for Student */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', marginBottom: '1.75rem' }}>
+                    <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #10b981', minHeight: 'auto' }}>
+                      <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Total Tuition Paid</span>
+                      <span className="metric-value" style={{ fontSize: '1.35rem', color: '#059669', fontWeight: '800', marginTop: '0.2rem' }}>
+                        ${(Array.isArray(paymentsList) ? paymentsList : []).reduce((sum, p) => sum + (Number(p.amount) || 0), 0).toFixed(2)} USD
+                      </span>
+                      <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Gross amount paid across courses</span>
+                    </div>
+
+                    <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid var(--accent-primary)', minHeight: 'auto' }}>
+                      <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Enrolled Courses</span>
+                      <span className="metric-value" style={{ fontSize: '1.35rem', color: 'var(--accent-primary)', fontWeight: '800', marginTop: '0.2rem' }}>
+                        {assignments.length} Courses
+                      </span>
+                      <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Active & past tutoring cases</span>
+                    </div>
+
+                    <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #6366f1', minHeight: 'auto' }}>
+                      <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Fully Paid Courses</span>
+                      <span className="metric-value" style={{ fontSize: '1.35rem', color: '#4f46e5', fontWeight: '800', marginTop: '0.2rem' }}>
+                        {assignments.filter(a => a.paymentPercentage >= 100 || Number(a.paidAmount) >= 300 || ['COMPLETED', 'CLOSED'].includes(a.status)).length} Courses
+                      </span>
+                      <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Paid 100% till course completion</span>
+                    </div>
+
+                    <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #f59e0b', minHeight: 'auto' }}>
+                      <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Pending Balance Orders</span>
+                      <span className="metric-value" style={{ fontSize: '1.35rem', color: '#d97706', fontWeight: '800', marginTop: '0.2rem' }}>
+                        {assignments.filter(a => a.status === 'PENDING_PAYMENT').length} Courses
+                      </span>
+                      <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Awaiting initial deposit or balance</span>
+                    </div>
+                  </div>
+
+                  {/* COURSE-BY-COURSE PAYMENT TRACK RECORD TABLE */}
+                  <div style={{ marginBottom: '2rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                      <div>
+                        <h4 style={{ fontSize: '1.05rem', fontWeight: '700', margin: 0, color: 'var(--text-primary)' }}>
+                          📊 Course-by-Course Payment Track Record
+                        </h4>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                          How much you have paid till the end of each course, remaining balance, and completion milestone.
+                        </p>
+                      </div>
+                      <span className="badge badge-info" style={{ fontSize: '0.75rem', fontWeight: '600' }}>
+                        {assignments.length} Courses Listed
+                      </span>
+                    </div>
+
+                    <div className="table-container" style={{ border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', background: '#ffffff', overflow: 'hidden' }}>
+                      <table className="premium-table" style={{ margin: 0, width: '100%' }}>
+                        <thead>
+                          <tr>
+                            <th style={{ padding: '0.85rem 1.25rem' }}>Course / Topic</th>
+                            <th style={{ padding: '0.85rem 1.25rem' }}>University</th>
+                            <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Course Estimate</th>
+                            <th style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>Paid Till Date</th>
+                            <th style={{ padding: '0.85rem 1.25rem', width: '230px' }}>Payment Track & Progress</th>
+                            <th style={{ padding: '0.85rem 1.25rem', textAlign: 'center', width: '130px' }}>Action</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {assignments.map(a => {
+                            const paid = Number(a.paidAmount || 0);
+                            const estFee = a.paymentPercentage >= 100 || paid >= 300 ? (paid > 0 ? paid : 300) : (paid > 0 ? paid * 2 : 300);
+                            const pct = a.paymentPercentage || (paid >= estFee && estFee > 0 ? 100 : (paid > 0 ? 50 : 0));
+                            const isFullyPaid = pct >= 100 || a.status === 'COMPLETED' || a.status === 'CLOSED';
+                            const remaining = Math.max(0, estFee - paid);
+
+                            return (
+                              <tr key={a.id}>
+                                <td style={{ padding: '0.85rem 1.25rem' }}>
+                                  <div style={{ fontWeight: '700', fontSize: '0.88rem', color: 'var(--text-primary)' }}>{a.title}</div>
+                                  <span className="badge badge-info" style={{ fontSize: '0.68rem', marginTop: '0.2rem' }}>{a.subject}</span>
+                                </td>
+                                <td style={{ padding: '0.85rem 1.25rem' }}>
+                                  <span style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                                    🏛️ {a.universityName || 'Not Specified'}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>
+                                  <span style={{ fontWeight: '600', fontSize: '0.88rem' }}>${estFee.toFixed(2)} USD</span>
+                                </td>
+                                <td style={{ padding: '0.85rem 1.25rem', textAlign: 'right' }}>
+                                  <span style={{ fontWeight: '800', color: '#059669', fontSize: '0.95rem' }}>
+                                    ${paid.toFixed(2)} USD
+                                  </span>
+                                </td>
+                                <td style={{ padding: '0.85rem 1.25rem' }}>
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
+                                    <span style={{ fontSize: '0.72rem', fontWeight: '700', color: isFullyPaid ? '#059669' : pct > 0 ? '#4f46e5' : '#d97706' }}>
+                                      {isFullyPaid ? '✓ 100% Paid (Course End)' : pct > 0 ? `⏳ ${pct}% Paid (Milestone)` : '⚠️ 0% Paid (Due)'}
+                                    </span>
+                                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                      {isFullyPaid ? 'Cleared' : `$${remaining.toFixed(2)} due`}
+                                    </span>
+                                  </div>
+                                  <div style={{ width: '100%', height: '7px', background: '#e2e8f0', borderRadius: '4px', overflow: 'hidden' }}>
+                                    <div style={{ width: `${Math.min(pct, 100)}%`, height: '100%', background: isFullyPaid ? '#10b981' : pct > 0 ? 'var(--accent-primary)' : '#f59e0b', borderRadius: '4px', transition: 'width 0.4s ease' }} />
+                                  </div>
+                                </td>
+                                <td style={{ padding: '0.85rem 1.25rem', textAlign: 'center' }}>
+                                  {!isFullyPaid && a.status === 'PENDING_PAYMENT' ? (
+                                    <button
+                                      type="button"
+                                      className="btn btn-primary"
+                                      style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem', fontWeight: '600' }}
+                                      onClick={() => handlePayAssignment(a.id, 150.00)}
+                                    >
+                                      Pay $150
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      className="btn btn-secondary"
+                                      style={{ fontSize: '0.78rem', padding: '0.35rem 0.75rem' }}
+                                      onClick={() => handleOpenWorkspace(a)}
+                                    >
+                                      Workspace
+                                    </button>
+                                  )}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                          {assignments.length === 0 && (
+                            <tr>
+                              <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                                No courses registered yet. Submit a new assignment to get started!
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  {/* VERIFIED PAYMENT RECEIPTS LEDGER FOR STUDENT */}
+                  <div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '0.85rem' }}>
+                      <div>
+                        <h4 style={{ fontSize: '1.05rem', fontWeight: '700', margin: 0, color: 'var(--text-primary)' }}>
+                          🧾 Verified Razorpay Payment Receipts & History
+                        </h4>
+                        <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                          Official transaction receipts with verified signature and payment IDs.
+                        </p>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <input
+                          type="text"
+                          className="form-input"
+                          placeholder="🔍 Search receipt, course, Txn..."
+                          value={paymentSearchQuery}
+                          onChange={e => setPaymentSearchQuery(e.target.value)}
+                          style={{ width: '210px', padding: '0.4rem 0.7rem', fontSize: '0.8rem', borderRadius: 'var(--radius-md)' }}
+                        />
+                        <select
+                          className="form-input"
+                          value={paymentStatusFilter}
+                          onChange={e => setPaymentStatusFilter(e.target.value)}
+                          style={{ width: '120px', padding: '0.4rem 0.6rem', fontSize: '0.8rem', borderRadius: 'var(--radius-md)' }}
+                        >
+                          <option value="ALL">All Statuses</option>
+                          <option value="PAID">✓ Paid</option>
+                          <option value="PENDING">⏳ Pending</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="table-container" style={{ border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', background: '#ffffff', overflow: 'hidden' }}>
+                      <table className="premium-table" style={{ margin: 0, width: '100%' }}>
+                        <thead>
+                          <tr>
+                            <th style={{ padding: '0.8rem 1.25rem' }}>Date & Time</th>
+                            <th style={{ padding: '0.8rem 1.25rem' }}>Course / Assignment</th>
+                            <th style={{ padding: '0.8rem 1.25rem' }}>Transaction ID</th>
+                            <th style={{ padding: '0.8rem 1.25rem', textAlign: 'right' }}>Amount Paid</th>
+                            <th style={{ padding: '0.8rem 1.25rem', textAlign: 'center' }}>Milestone / Status</th>
+                            <th style={{ padding: '0.8rem 1.25rem', textAlign: 'center', width: '120px' }}>Receipt</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(Array.isArray(paymentsList) ? paymentsList : [])
+                            .filter(p => {
+                              const q = paymentSearchQuery.toLowerCase();
+                              const matchQuery = !q ||
+                                (p?.assignmentTitle || '').toLowerCase().includes(q) ||
+                                (p?.subject || '').toLowerCase().includes(q) ||
+                                (p?.providerPaymentId || '').toLowerCase().includes(q);
+                              const matchStatus = paymentStatusFilter === 'ALL' || (p?.status || 'PAID') === paymentStatusFilter;
+                              return matchQuery && matchStatus;
+                            })
+                            .map(p => (
+                              <tr key={p.id || p.providerPaymentId}>
+                                <td style={{ padding: '0.8rem 1.25rem', fontSize: '0.84rem' }}>
+                                  📅 {localizeTime(p.createdAt)}
+                                </td>
+                                <td style={{ padding: '0.8rem 1.25rem', maxWidth: '300px' }}>
+                                  <div style={{ fontWeight: '700', fontSize: '0.86rem', color: 'var(--text-primary)' }}>
+                                    {p?.assignmentTitle || p?.subject || 'Mentorship Order'}
+                                  </div>
+                                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                                    🏛️ {p?.universityName || 'Not Specified'} • {p?.subject || 'Academic'}
+                                  </div>
+                                </td>
+                                <td style={{ padding: '0.8rem 1.25rem' }}>
+                                  <code style={{ fontSize: '0.76rem', background: '#f1f5f9', padding: '0.2rem 0.4rem', borderRadius: '4px' }}>
+                                    {p?.providerPaymentId || p?.orderId || 'TXN_LOCAL'}
+                                  </code>
+                                </td>
+                                <td style={{ padding: '0.8rem 1.25rem', textAlign: 'right' }}>
+                                  <span style={{ fontWeight: '800', color: '#059669', fontSize: '0.95rem' }}>
+                                    ${Number(p?.amount || 0).toFixed(2)} {p?.currency || 'USD'}
+                                  </span>
+                                </td>
+                                <td style={{ padding: '0.8rem 1.25rem', textAlign: 'center' }}>
+                                  <span className="badge badge-success" style={{ fontSize: '0.75rem' }}>
+                                    ✓ {p?.status || 'PAID'} ({p?.milestone || `${p?.paymentPercentage || 100}% Paid`})
+                                  </span>
+                                </td>
+                                <td style={{ padding: '0.8rem 1.25rem', textAlign: 'center' }}>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    style={{ fontSize: '0.76rem', padding: '0.3rem 0.65rem', fontWeight: '600' }}
+                                    onClick={() => setSelectedPayment(p)}
+                                  >
+                                    View Receipt
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          {(Array.isArray(paymentsList) ? paymentsList : []).length === 0 && (
+                            <tr>
+                              <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+                                No verified payments recorded yet.
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
                 </div>
+              ) : (
+                <div>
+                  {/* Compact Header & Filter Toolbar Aligned */}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                        <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
+                          Student Payments Directory
+                        </h3>
+                        <span className="badge badge-success" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem', fontWeight: '700' }}>
+                          💳 {new Set((Array.isArray(paymentsList) ? paymentsList : []).map(p => p.studentId || p.studentEmail)).size} Students Paid Till Date
+                        </span>
+                      </div>
+                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: '0.25rem', margin: 0 }}>
+                        Verified student deposits, transaction ledger, and payment receipts received via Razorpay.
+                      </p>
+                    </div>
 
                 {/* Compact Toolbar with Search, Status & Date Filters */}
                 <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -2149,16 +2539,18 @@ export default function App() {
               </div>
             </div>
           )}
+        </div>
+      )}
 
-          {/* VIEW: EXPERT PAYOUTS & COMPENSATION LEDGER (INDEPENDENT) */}
-          {(currentView === 'payouts' || currentView === 'earnings') && !activeAssignment && (
+          {/* VIEW: EXPERT PAYOUTS & COMPENSATION LEDGER (ADMIN ONLY) */}
+          {currentView === 'payouts' && !activeAssignment && user?.role === 'ADMIN' && (
             <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
               {/* Compact Header & Filter Toolbar Aligned */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
                 <div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                     <h3 style={{ fontSize: '1.25rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
-                      {user?.role === 'ADMIN' ? 'Expert Payouts & Compensation Ledger' : 'My Expert Earnings & Payouts'}
+                      Expert Payouts & Compensation Ledger
                     </h3>
                     <span className="badge badge-info" style={{ fontSize: '0.75rem', padding: '0.25rem 0.6rem', fontWeight: '700' }}>
                       💰 Tutor Share Allocation
@@ -2991,6 +3383,309 @@ export default function App() {
             </div>
           )}
 
+          {/* VIEW: DATABASE MANAGEMENT & EXPLORER (ADMIN ONLY) */}
+          {currentView === 'database' && !activeAssignment && user?.role === 'ADMIN' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+              {/* Database Overview Banner */}
+              <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <h3 style={{ fontSize: '1.3rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
+                        🗄️ Database Management & Schema Explorer
+                      </h3>
+                      <span className="badge badge-success" style={{ fontSize: '0.75rem', padding: '0.25rem 0.65rem', fontWeight: '700' }}>
+                        ✓ {dbOverview?.status || 'CONNECTED & HEALTHY'}
+                      </span>
+                    </div>
+                    <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.35rem', margin: 0 }}>
+                      Inspect tables, live records, query database entities, and access the built-in web console.
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                    <a
+                      href="http://localhost:8080/h2-console"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn btn-primary"
+                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
+                    >
+                      🚀 Open H2 Web Console
+                    </a>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
+                      onClick={() => { fetchDbOverview(); fetchDbTable(selectedDbTable || 'USERS'); }}
+                    >
+                      🔄 Refresh Database
+                    </button>
+                  </div>
+                </div>
+
+                {/* H2 Console Login Instructions Banner */}
+                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 'var(--radius-sm)', padding: '0.85rem 1.1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <span style={{ fontSize: '1.2rem' }}>💡</span>
+                    <div>
+                      <strong style={{ fontSize: '0.84rem', color: '#166534', display: 'block' }}>H2 Console Login Credentials:</strong>
+                      <span style={{ fontSize: '0.78rem', color: '#15803d' }}>
+                        In the H2 login form, change the JDBC URL to <strong><code>jdbc:h2:file:./data/av_overseas_db</code></strong> • <strong>User:</strong> <code>sa</code> • <strong>Password:</strong> <code>password</code>
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.74rem', padding: '0.3rem 0.65rem' }}
+                    onClick={() => navigator.clipboard.writeText('jdbc:h2:file:./data/av_overseas_db')}
+                  >
+                    📋 Copy JDBC URL
+                  </button>
+                </div>
+
+                {/* 4 Database Info Cards */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
+                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #10b981', minHeight: 'auto' }}>
+                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Database Engine</span>
+                    <span className="metric-value" style={{ fontSize: '1.2rem', color: '#059669', fontWeight: '800', marginTop: '0.2rem' }}>
+                      {dbOverview?.databaseProductName || 'H2 Database'} {dbOverview?.databaseProductVersion ? `v${dbOverview.databaseProductVersion.split(' ')[0]}` : ''}
+                    </span>
+                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>PostgreSQL Compatibility Mode</span>
+                  </div>
+
+                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid var(--accent-primary)', minHeight: 'auto' }}>
+                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Managed Tables</span>
+                    <span className="metric-value" style={{ fontSize: '1.2rem', color: 'var(--accent-primary)', fontWeight: '800', marginTop: '0.2rem' }}>
+                      {dbOverview?.tableCount || (dbOverview?.tables || []).length || 9} Core Tables
+                    </span>
+                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Active JPA Entities & Schemas</span>
+                  </div>
+
+                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #6366f1', minHeight: 'auto' }}>
+                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Connection URL</span>
+                    <span className="metric-value" style={{ fontSize: '0.85rem', color: '#4f46e5', fontWeight: '700', marginTop: '0.35rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={dbOverview?.url || 'jdbc:h2:file:./data/av_overseas_db'}>
+                      {dbOverview?.url || 'jdbc:h2:file:./data/av_overseas_db'}
+                    </span>
+                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>User: sa • File persisted</span>
+                  </div>
+
+                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #f59e0b', minHeight: 'auto' }}>
+                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Database Size / Storage</span>
+                    <span className="metric-value" style={{ fontSize: '1.2rem', color: '#d97706', fontWeight: '800', marginTop: '0.2rem' }}>
+                      File: ./data
+                    </span>
+                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Auto DDL Update Enabled</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Table Browser & Live Data Explorer */}
+              <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
+                  <div>
+                    <h4 style={{ fontSize: '1.05rem', fontWeight: '700', margin: 0, color: 'var(--text-primary)' }}>
+                      📋 Database Tables Explorer
+                    </h4>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
+                      Select a table to inspect live records, schema columns, and current state.
+                    </p>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                    <input
+                      type="text"
+                      className="form-input"
+                      placeholder="🔍 Search in current table..."
+                      value={dbTableSearch}
+                      onChange={e => setDbTableSearch(e.target.value)}
+                      style={{ width: '220px', padding: '0.4rem 0.75rem', fontSize: '0.82rem', borderRadius: 'var(--radius-md)' }}
+                    />
+                  </div>
+                </div>
+
+                {/* Table Navigator Tabs */}
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-glass)' }}>
+                  {['USERS', 'ASSIGNMENTS', 'PAYMENTS', 'EXPERT_PAYOUTS', 'MEETINGS', 'EXPERT_AVAILABILITY', 'ASSIGNMENT_FILES', 'ASSIGNMENT_ACTIVITIES', 'NOTIFICATIONS'].map(tableName => {
+                    const summary = (dbOverview?.tables || []).find(t => t.tableName?.toUpperCase() === tableName);
+                    const isSelected = selectedDbTable === tableName;
+
+                    return (
+                      <button
+                        key={tableName}
+                        type="button"
+                        onClick={() => fetchDbTable(tableName)}
+                        style={{
+                          padding: '0.45rem 0.85rem',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '0.8rem',
+                          fontWeight: '700',
+                          border: isSelected ? '1px solid var(--accent-primary)' : '1px solid var(--border-glass)',
+                          background: isSelected ? 'var(--accent-primary)' : '#ffffff',
+                          color: isSelected ? '#ffffff' : 'var(--text-primary)',
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.4rem',
+                          transition: 'all 0.15s ease'
+                        }}
+                      >
+                        <span>{tableName}</span>
+                        <span
+                          style={{
+                            fontSize: '0.7rem',
+                            background: isSelected ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
+                            color: isSelected ? '#ffffff' : 'var(--text-secondary)',
+                            padding: '0.1rem 0.4rem',
+                            borderRadius: '10px'
+                          }}
+                        >
+                          {summary?.rowCount ?? 0}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Table Data View */}
+                {dbError && (
+                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.84rem' }}>
+                    ⚠️ {dbError}
+                  </div>
+                )}
+
+                <div className="table-container" style={{ border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', background: '#ffffff', overflowX: 'auto', maxHeight: '450px' }}>
+                  <table className="premium-table" style={{ margin: 0, width: '100%', fontSize: '0.8rem' }}>
+                    <thead style={{ position: 'sticky', top: 0, zIndex: 1, background: '#f8fafc' }}>
+                      <tr>
+                        {(dbTableData?.columns || []).map(col => (
+                          <th key={col} style={{ padding: '0.75rem 1rem', textTransform: 'uppercase', letterSpacing: '0.03em', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
+                            {col}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(dbTableData?.rows || [])
+                        .filter(row => {
+                          if (!dbTableSearch.trim()) return true;
+                          const s = dbTableSearch.toLowerCase();
+                          return Object.values(row).some(v => String(v || '').toLowerCase().includes(s));
+                        })
+                        .map((row, rIdx) => (
+                          <tr key={rIdx}>
+                            {(dbTableData?.columns || []).map(col => {
+                              const val = row[col];
+                              const strVal = val !== null && val !== undefined ? String(val) : '—';
+                              const isUuid = typeof strVal === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(strVal);
+                              const isRole = col.toLowerCase() === 'role';
+                              const isStatus = col.toLowerCase() === 'status';
+
+                              return (
+                                <td key={col} style={{ padding: '0.65rem 1rem', whiteSpace: 'nowrap' }}>
+                                  {isRole ? (
+                                    <span className={`badge ${val === 'ADMIN' ? 'badge-danger' : val === 'EXPERT' ? 'badge-info' : 'badge-success'}`} style={{ fontSize: '0.7rem' }}>
+                                      {val}
+                                    </span>
+                                  ) : isStatus ? (
+                                    <span className={`badge ${val === 'PAID' || val === 'COMPLETED' ? 'badge-success' : val === 'PENDING_PAYMENT' ? 'badge-danger' : 'badge-pending'}`} style={{ fontSize: '0.7rem' }}>
+                                      {val}
+                                    </span>
+                                  ) : isUuid ? (
+                                    <code style={{ fontSize: '0.74rem', background: '#f1f5f9', padding: '0.15rem 0.35rem', borderRadius: '4px' }} title={strVal}>
+                                      {strVal.slice(0, 8)}...
+                                    </code>
+                                  ) : (
+                                    <span title={strVal} style={{ maxWidth: '280px', display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }}>
+                                      {strVal}
+                                    </span>
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      {(!dbTableData || (dbTableData?.rows || []).length === 0) && (
+                        <tr>
+                          <td colSpan={(dbTableData?.columns || ['']).length} style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
+                            No records found in table <strong>{selectedDbTable}</strong>.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Interactive SQL Query Runner */}
+              <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
+                <h4 style={{ fontSize: '1.05rem', fontWeight: '700', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
+                  💻 Interactive SQL Query Console
+                </h4>
+                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+                  Execute read-only SQL queries to inspect schemas or test entity relationships.
+                </p>
+
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
+                    onClick={() => { setCustomSqlQuery('SELECT * FROM USERS'); handleExecuteCustomQuery('SELECT * FROM USERS'); }}
+                  >
+                    Select Users
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
+                    onClick={() => { setCustomSqlQuery('SELECT * FROM ASSIGNMENTS'); handleExecuteCustomQuery('SELECT * FROM ASSIGNMENTS'); }}
+                  >
+                    Select Assignments
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
+                    onClick={() => { setCustomSqlQuery('SELECT * FROM PAYMENTS'); handleExecuteCustomQuery('SELECT * FROM PAYMENTS'); }}
+                  >
+                    Select Payments
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
+                    onClick={() => { setCustomSqlQuery('SELECT * FROM MEETINGS'); handleExecuteCustomQuery('SELECT * FROM MEETINGS'); }}
+                  >
+                    Select Meetings
+                  </button>
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={customSqlQuery}
+                    onChange={e => setCustomSqlQuery(e.target.value)}
+                    placeholder="e.g. SELECT * FROM USERS WHERE role = 'STUDENT'"
+                    style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}
+                    onKeyDown={e => { if (e.key === 'Enter') handleExecuteCustomQuery(); }}
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={() => handleExecuteCustomQuery()}
+                    disabled={isQueryLoading}
+                    style={{ padding: '0.5rem 1.25rem', whiteSpace: 'nowrap' }}
+                  >
+                    {isQueryLoading ? 'Running...' : 'Run Query'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* VIEW: MESSAGES (CHAT ROUTER) */}
           {currentView === 'messages' && !activeAssignment && (
             <div className="glass-panel" style={{ padding: '2rem' }}>
@@ -3102,6 +3797,10 @@ export default function App() {
                 </div>
 
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1.5rem', marginTop: '1.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-glass)' }}>
+                  <div>
+                    <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>University:</span>
+                    <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>🏛️ {activeAssignment.universityName || 'Not Specified'}</span>
+                  </div>
                   <div>
                     <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Target Deadline:</span>
                     <span style={{ fontSize: '0.9rem', fontWeight: '500' }}>{localizeTime(activeAssignment.deadline)}</span>
@@ -4302,6 +5001,15 @@ export default function App() {
                   </span>
                 </div>
               </div>
+
+              {selectedPayment.universityName && (
+                <div style={{ background: '#ffffff', padding: '0.85rem 1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-glass)' }}>
+                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>University</span>
+                  <div style={{ fontWeight: '700', fontSize: '0.86rem', color: 'var(--text-primary)', marginTop: '0.25rem' }}>
+                    🏛️ {selectedPayment.universityName}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>

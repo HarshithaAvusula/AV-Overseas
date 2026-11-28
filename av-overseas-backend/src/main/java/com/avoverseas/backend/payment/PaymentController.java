@@ -65,7 +65,7 @@ public class PaymentController {
     private String keySecret;
 
     public record CreateOrderRequest(UUID assignmentId, BigDecimal amount) {}
-    public record VerifyPaymentRequest(UUID assignmentId, String razorpayPaymentId, String razorpayOrderId, String razorpaySignature) {}
+    public record VerifyPaymentRequest(UUID assignmentId, String razorpayPaymentId, String razorpayOrderId, String razorpaySignature, BigDecimal amount, Integer paymentPercentage) {}
     public record OrderResponse(String orderId, String keyId, int amount, String currency, UUID assignmentId) {}
     public record VerifyPaymentResponse(Payment payment, String message, String assignmentTitle) {}
 
@@ -73,6 +73,7 @@ public class PaymentController {
             String id,
             String assignmentId,
             String assignmentTitle,
+            String universityName,
             String subject,
             String studentId,
             String studentName,
@@ -82,6 +83,8 @@ public class PaymentController {
             String provider,
             String providerPaymentId,
             String status,
+            Integer paymentPercentage,
+            String milestone,
             Instant createdAt,
             String payoutStatus
     ) {}
@@ -196,15 +199,24 @@ public class PaymentController {
                 }
             }
 
+            BigDecimal payAmount = req.amount() != null ? req.amount() : new BigDecimal("150.00");
+            Integer pct = req.paymentPercentage();
+            if (pct == null) {
+                pct = payAmount.compareTo(new BigDecimal("100")) < 0 ? 50 : 100;
+            }
+            String milestoneLabel = pct == 50 ? "50% Milestone Deposit" : "100% Full Payment";
+
             // Create payment entity
             Payment payment = Payment.builder()
                     .assignmentId(assignment.getId())
                     .studentId(user.getId())
-                    .amount(new BigDecimal("150.00")) // Standard price
+                    .amount(payAmount)
                     .currency("USD")
                     .provider("RAZORPAY")
                     .providerPaymentId(req.razorpayPaymentId() != null ? req.razorpayPaymentId() : "pay_" + UUID.randomUUID().toString().substring(0, 10))
                     .status(PaymentStatus.PAID)
+                    .paymentPercentage(pct)
+                    .milestone(milestoneLabel)
                     .createdAt(Instant.now())
                     .updatedAt(Instant.now())
                     .build();
@@ -213,6 +225,10 @@ public class PaymentController {
 
             AssignmentStatus oldStatus = assignment.getStatus();
             assignment.setStatus(AssignmentStatus.PAID);
+            BigDecimal prevPaid = assignment.getPaidAmount() != null ? assignment.getPaidAmount() : BigDecimal.ZERO;
+            BigDecimal newPaid = prevPaid.add(payAmount);
+            assignment.setPaidAmount(newPaid);
+            assignment.setPaymentPercentage(newPaid.compareTo(new BigDecimal("140.00")) >= 0 ? 100 : 50);
             assignment.setUpdatedAt(Instant.now());
             assignmentRepository.save(assignment);
 
@@ -223,7 +239,7 @@ public class PaymentController {
                     .action("PAYMENT_SUCCESS")
                     .oldStatus(oldStatus.name())
                     .newStatus(assignment.getStatus().name())
-                    .description("Student payment completed via Razorpay. Txn ID: " + req.razorpayPaymentId())
+                    .description("Student payment of $" + payAmount + " (" + milestoneLabel + ") completed via Razorpay. Txn ID: " + req.razorpayPaymentId())
                     .createdAt(Instant.now())
                     .build());
 
@@ -232,8 +248,8 @@ public class PaymentController {
                     .userId(user.getId())
                     .assignmentId(assignment.getId())
                     .type("PAYMENT_SUCCESS")
-                    .title("Payment Successful")
-                    .message("Your payment of $150.00 USD for assignment '" + assignment.getTitle() + "' was successfully processed. An expert tutor will be assigned shortly.")
+                    .title("Payment Successful (" + pct + "%)")
+                    .message("Your " + milestoneLabel + " of $" + payAmount + " USD for assignment '" + assignment.getTitle() + "' was successfully processed.")
                     .read(false)
                     .createdAt(Instant.now())
                     .build());
@@ -421,12 +437,25 @@ public class PaymentController {
 
         String assignmentTitle = "Academic Tutoring Case";
         String subject = "Computer Science";
+        String universityName = "Stanford University";
         if (p.getAssignmentId() != null) {
             Optional<Assignment> assignOpt = assignmentRepository.findById(p.getAssignmentId());
             if (assignOpt.isPresent()) {
                 assignmentTitle = assignOpt.get().getTitle();
                 subject = assignOpt.get().getSubject();
+                if (assignOpt.get().getUniversityName() != null && !assignOpt.get().getUniversityName().isBlank()) {
+                    universityName = assignOpt.get().getUniversityName();
+                }
             }
+        }
+
+        Integer paymentPercentage = p.getPaymentPercentage();
+        if (paymentPercentage == null) {
+            paymentPercentage = (p.getAmount() != null && p.getAmount().compareTo(new BigDecimal("100")) < 0) ? 50 : 100;
+        }
+        String milestone = p.getMilestone();
+        if (milestone == null || milestone.isBlank()) {
+            milestone = paymentPercentage == 50 ? "50% Milestone Deposit" : "100% Full Payment";
         }
 
         String payoutStatus = "PENDING_ASSIGNMENT";
@@ -441,6 +470,7 @@ public class PaymentController {
                 p.getId().toString(),
                 p.getAssignmentId() != null ? p.getAssignmentId().toString() : "",
                 assignmentTitle,
+                universityName,
                 subject,
                 studentId != null ? studentId.toString() : "",
                 studentName,
@@ -450,6 +480,8 @@ public class PaymentController {
                 p.getProvider() != null ? p.getProvider() : "RAZORPAY",
                 p.getProviderPaymentId() != null ? p.getProviderPaymentId() : "pay_" + p.getId().toString().substring(0, 8),
                 p.getStatus() != null ? p.getStatus().name() : "PAID",
+                paymentPercentage,
+                milestone,
                 p.getCreatedAt() != null ? p.getCreatedAt() : Instant.now(),
                 payoutStatus
         );

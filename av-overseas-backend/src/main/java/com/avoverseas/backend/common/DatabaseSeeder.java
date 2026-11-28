@@ -78,6 +78,15 @@ public class DatabaseSeeder implements CommandLineRunner {
 
         List<User> students = List.of(alice, priya, sweety, harsha, harshitha, pavan);
 
+        List<String> sampleUniversities = List.of(
+                "Stanford University",
+                "Columbia University",
+                "Carnegie Mellon University",
+                "University of Washington",
+                "Arizona State University",
+                "Harvard University"
+        );
+
         // 2. Synchronize assignments so each student has their respective order
         List<Assignment> allAssignments = assignmentRepository.findAll();
         if (!allAssignments.isEmpty()) {
@@ -88,13 +97,24 @@ public class DatabaseSeeder implements CommandLineRunner {
                 if (a.getExpertId() == null) {
                     a.setExpertId(expert.getId());
                 }
+                if (a.getUniversityName() == null || a.getUniversityName().isBlank()) {
+                    a.setUniversityName(sampleUniversities.get(i % sampleUniversities.size()));
+                }
+                boolean is50Percent = (i == 1 || i == 3);
+                int pct = is50Percent ? 50 : 100;
+                BigDecimal amt = is50Percent ? new BigDecimal("75.00") : new BigDecimal("150.00");
+                a.setPaymentPercentage(pct);
+                a.setPaidAmount(amt);
                 assignmentRepository.save(a);
 
-                // Update corresponding payment record with studentId
+                // Update corresponding payment record with studentId & payment percentage
                 Optional<Payment> pOpt = paymentRepository.findByAssignmentId(a.getId());
                 if (pOpt.isPresent()) {
                     Payment p = pOpt.get();
                     p.setStudentId(stu.getId());
+                    p.setPaymentPercentage(pct);
+                    p.setAmount(amt);
+                    p.setMilestone(is50Percent ? "50% Milestone Deposit" : "100% Full Payment");
                     paymentRepository.save(p);
                 }
             }

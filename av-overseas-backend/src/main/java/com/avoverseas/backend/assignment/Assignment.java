@@ -1,6 +1,7 @@
 package com.avoverseas.backend.assignment;
 
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -19,6 +20,9 @@ public class Assignment {
 
     @Column(nullable = false)
     private String title;
+
+    @Column(name = "university_name")
+    private String universityName;
 
     @Column(nullable = false)
     private String subject;
@@ -39,6 +43,12 @@ public class Assignment {
     @Column(nullable = false)
     private AssignmentStatus status;
 
+    @Column(name = "payment_percentage")
+    private Integer paymentPercentage;
+
+    @Column(name = "paid_amount")
+    private BigDecimal paidAmount;
+
     @Column(nullable = false)
     private Instant createdAt;
 
@@ -48,17 +58,20 @@ public class Assignment {
     public Assignment() {
     }
 
-    public Assignment(UUID id, UUID studentId, UUID expertId, String title, String subject, String description, String instructions, Instant deadline, Integer wordCount, AssignmentStatus status, Instant createdAt, Instant updatedAt) {
+    public Assignment(UUID id, UUID studentId, UUID expertId, String title, String universityName, String subject, String description, String instructions, Instant deadline, Integer wordCount, AssignmentStatus status, Integer paymentPercentage, BigDecimal paidAmount, Instant createdAt, Instant updatedAt) {
         this.id = id;
         this.studentId = studentId;
         this.expertId = expertId;
         this.title = title;
+        this.universityName = universityName;
         this.subject = subject;
         this.description = description;
         this.instructions = instructions;
         this.deadline = deadline;
         this.wordCount = wordCount;
         this.status = status;
+        this.paymentPercentage = paymentPercentage;
+        this.paidAmount = paidAmount;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -93,6 +106,14 @@ public class Assignment {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getUniversityName() {
+        return universityName;
+    }
+
+    public void setUniversityName(String universityName) {
+        this.universityName = universityName;
     }
 
     public String getSubject() {
@@ -143,6 +164,22 @@ public class Assignment {
         this.status = status;
     }
 
+    public Integer getPaymentPercentage() {
+        return paymentPercentage;
+    }
+
+    public void setPaymentPercentage(Integer paymentPercentage) {
+        this.paymentPercentage = paymentPercentage;
+    }
+
+    public BigDecimal getPaidAmount() {
+        return paidAmount;
+    }
+
+    public void setPaidAmount(BigDecimal paidAmount) {
+        this.paidAmount = paidAmount;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }
@@ -168,12 +205,15 @@ public class Assignment {
         private UUID studentId;
         private UUID expertId;
         private String title;
+        private String universityName;
         private String subject;
         private String description;
         private String instructions;
         private Instant deadline;
         private Integer wordCount;
         private AssignmentStatus status;
+        private Integer paymentPercentage;
+        private BigDecimal paidAmount;
         private Instant createdAt;
         private Instant updatedAt;
 
@@ -197,6 +237,11 @@ public class Assignment {
 
         public AssignmentBuilder title(String title) {
             this.title = title;
+            return this;
+        }
+
+        public AssignmentBuilder universityName(String universityName) {
+            this.universityName = universityName;
             return this;
         }
 
@@ -230,6 +275,16 @@ public class Assignment {
             return this;
         }
 
+        public AssignmentBuilder paymentPercentage(Integer paymentPercentage) {
+            this.paymentPercentage = paymentPercentage;
+            return this;
+        }
+
+        public AssignmentBuilder paidAmount(BigDecimal paidAmount) {
+            this.paidAmount = paidAmount;
+            return this;
+        }
+
         public AssignmentBuilder createdAt(Instant createdAt) {
             this.createdAt = createdAt;
             return this;
@@ -241,7 +296,7 @@ public class Assignment {
         }
 
         public Assignment build() {
-            return new Assignment(id, studentId, expertId, title, subject, description, instructions, deadline, wordCount, status, createdAt, updatedAt);
+            return new Assignment(id, studentId, expertId, title, universityName, subject, description, instructions, deadline, wordCount, status, paymentPercentage, paidAmount, createdAt, updatedAt);
         }
     }
 }
