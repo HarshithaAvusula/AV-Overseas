@@ -951,10 +951,20 @@ export default function App() {
 
   if (!token || !user) {
     return (
-      <div className="main-container" style={{ maxWidth: '480px', marginTop: '10vh' }}>
+      <div
+        className="main-container"
+        style={{
+          minHeight: '100vh',
+          width: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1.5rem'
+        }}
+      >
         <div className="ambient-glow-1"></div>
         <div className="ambient-glow-2"></div>
-        <div className="glass-panel" style={{ padding: '2.5rem' }}>
+        <div className="glass-panel" style={{ width: '100%', maxWidth: '460px', padding: '2.5rem' }}>
           <h1 className="logo" style={{ fontSize: '2rem', textAlign: 'center', marginBottom: '1.5rem' }}>
             AV OVERSEAS
           </h1>
