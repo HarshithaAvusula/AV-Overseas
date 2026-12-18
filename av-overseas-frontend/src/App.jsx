@@ -49,8 +49,8 @@ export default function App() {
   const [isRegistering, setIsRegistering] = useState(false);
   
   // Login/Reg form states
-  const [email, setEmail] = useState('student@test.com');
-  const [password, setPassword] = useState('password123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [name, setName] = useState('');
   const [regRole, setRegRole] = useState('STUDENT');
   const [errorMsg, setErrorMsg] = useState('');
@@ -315,39 +315,6 @@ export default function App() {
       }
     } catch (err) {
       setErrorMsg('Failed to register.');
-    }
-  };
-
-  const simulateRole = async (targetRole) => {
-    let testEmail = '';
-    if (targetRole === 'STUDENT') testEmail = 'student@test.com';
-    else if (targetRole === 'EXPERT') testEmail = 'expert@test.com';
-    else if (targetRole === 'ADMIN') testEmail = 'admin@test.com';
-
-    setEmail(testEmail);
-    setPassword('password123');
-
-    try {
-      const res = await fetch(`${API_BASE}/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: testEmail, password: 'password123' })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setToken(data.token);
-        localStorage.setItem('token', data.token);
-        setUser({
-          id: data.id,
-          email: data.email,
-          role: data.role,
-          name: data.name
-        });
-        setActiveAssignment(null);
-        setCurrentView('dashboard');
-      }
-    } catch (err) {
-      alert(`Backend is offline. Start the backend first.`);
     }
   };
 
@@ -1064,41 +1031,6 @@ export default function App() {
               {isRegistering ? 'Back to Login' : 'Register New Account'}
             </button>
           </form>
-
-          <div style={{ marginTop: '2.5rem', paddingTop: '1.5rem', borderTop: '1px solid var(--border-glass)' }}>
-            <h4 style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.75rem', textAlign: 'center' }}>
-              ⚡ 1-Click Login by Role
-            </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '0.78rem', padding: '0.5rem 0.25rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}
-                onClick={() => simulateRole('STUDENT')}
-              >
-                <span style={{ fontSize: '1.2rem' }}>🎓</span>
-                <span style={{ fontWeight: '600' }}>Student</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '0.78rem', padding: '0.5rem 0.25rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}
-                onClick={() => simulateRole('EXPERT')}
-              >
-                <span style={{ fontSize: '1.2rem' }}>🔬</span>
-                <span style={{ fontWeight: '600' }}>Expert</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '0.78rem', padding: '0.5rem 0.25rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem' }}
-                onClick={() => simulateRole('ADMIN')}
-              >
-                <span style={{ fontSize: '1.2rem' }}>🛡️</span>
-                <span style={{ fontWeight: '600' }}>Admin</span>
-              </button>
-            </div>
-          </div>
         </div>
       </div>
     );

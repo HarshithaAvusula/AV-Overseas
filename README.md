@@ -58,19 +58,9 @@ graph TD
 
 ---
 
-## ⚡ Default 1-Click Test Credentials
+## 🔐 Authentication
 
-You can log in instantly using the **1-Click Login by Role** buttons on the sign-in page or with the credentials below:
-
-| Role | Email Address | Password | Description |
-| :--- | :--- | :--- | :--- |
-| **🎓 Student** | `student@test.com` | `password123` | Alice (Student) — Active assignments & meetings |
-| **🎓 Student** | `priya@test.com` | `password123` | Priya Sharma — MS Applications & Mentorship |
-| **🎓 Student** | `sweety@gmail.com` | `password123` | Seety — University Selection & Tutoring |
-| **🎓 Student** | `harsha@gmail.com` | `password123` | Harsha — Mock Interview & Tutoring |
-| **🎓 Student** | `student@test1.com` | `password123` | Pavan — Docker & Web Development |
-| **🔬 Expert** | `expert@test.com` | `password123` | Dr. Smith — Lead Academic Mentor & Tutor |
-| **🛡️ Admin** | `admin@test.com` | `password123` | Bob (Admin) — Platform Supervisor & Operations |
+Register a new **Student**, **Expert**, or **Admin** account from the login page using **Register New Account**, or sign in with an existing registered account.
 
 ---
 
