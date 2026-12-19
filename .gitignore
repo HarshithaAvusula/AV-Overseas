@@ -28,6 +28,9 @@ maven/
 logs/
 *.tmp
 *.local
+.env
+.env.*
+!.env.example
 
 # IDE & Editor files
 .idea/
