@@ -6,6 +6,7 @@ import com.avoverseas.backend.user.UserRepository;
 import com.avoverseas.backend.user.UserRole;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -48,6 +49,11 @@ public class AuthController {
             role = UserRole.valueOf(registerRequest.role().toUpperCase());
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body("Invalid role specified.");
+        }
+
+        if (role == UserRole.ADMIN) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("Admin accounts cannot be self-registered.");
         }
 
         User user = User.builder()

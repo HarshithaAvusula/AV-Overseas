@@ -58,9 +58,11 @@ graph TD
 
 ---
 
-## 🔐 Authentication
+## 🔐 Authentication & Production Configuration
 
-Register a new **Student**, **Expert**, or **Admin** account from the login page using **Register New Account**, or sign in with an existing registered account.
+- Register a new **Student** or **Expert** account from the login page using **Register New Account**, or sign in with an existing account.
+- Public self-registration for `ADMIN` accounts is disabled; bootstrap an initial Admin account by setting `ADMIN_EMAIL`, `ADMIN_PASSWORD` (and optional `ADMIN_NAME`) environment variables.
+- For production deployment with PostgreSQL, run with `SPRING_PROFILES_ACTIVE=prod` and set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS`, `RAZORPAY_KEY_ID`, and `RAZORPAY_KEY_SECRET`.
 
 ---
 

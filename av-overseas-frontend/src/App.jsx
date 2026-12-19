@@ -37,7 +37,6 @@ const menusByRole = {
     { id: 'messages', label: 'Messages', icon: '💬' },
     { id: 'files', label: 'Files', icon: '📁' },
     { id: 'reports', label: 'Reports', icon: '📊' },
-    { id: 'database', label: 'Database', icon: '🗄️' },
     { id: 'settings', label: 'Settings', icon: '⚙️' }
   ]
 };
@@ -139,15 +138,6 @@ export default function App() {
   // S3 upload variables
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [uploadFileType, setUploadFileType] = useState('ORIGINAL_ASSIGNMENT');
-
-  // Database Management states
-  const [dbOverview, setDbOverview] = useState(null);
-  const [selectedDbTable, setSelectedDbTable] = useState('USERS');
-  const [dbTableData, setDbTableData] = useState(null);
-  const [dbTableSearch, setDbTableSearch] = useState('');
-  const [customSqlQuery, setCustomSqlQuery] = useState('SELECT * FROM USERS');
-  const [isQueryLoading, setIsQueryLoading] = useState(false);
-  const [dbError, setDbError] = useState('');
 
   const chatEndRef = useRef(null);
   const prevMessagesLength = useRef(0);
@@ -480,62 +470,6 @@ export default function App() {
       }
     } catch (e) {
       console.error(e);
-    }
-  };
-
-  const fetchDbOverview = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/database/overview`, { headers: headers() });
-      if (res.ok) {
-        const data = await res.json();
-        setDbOverview(data);
-      }
-    } catch (e) {
-      console.error(e);
-    }
-  };
-
-  const fetchDbTable = async (tableName) => {
-    try {
-      setSelectedDbTable(tableName);
-      setDbTableData(null);
-      setDbError('');
-      const res = await fetch(`${API_BASE}/database/tables/${tableName}`, { headers: headers() });
-      if (res.ok) {
-        const data = await res.json();
-        setDbTableData(data);
-      } else {
-        const err = await res.json();
-        setDbError(err.error || 'Failed to fetch table data');
-      }
-    } catch (e) {
-      setDbError(e.message);
-    }
-  };
-
-  const handleExecuteCustomQuery = async (queryToRun) => {
-    const q = queryToRun || customSqlQuery;
-    if (!q) return;
-    setIsQueryLoading(true);
-    setDbError('');
-    try {
-      const res = await fetch(`${API_BASE}/database/query`, {
-        method: 'POST',
-        headers: headers(),
-        body: JSON.stringify({ query: q })
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setDbTableData(data);
-        setSelectedDbTable('CUSTOM_QUERY');
-      } else {
-        const err = await res.json();
-        setDbError(err.error || 'Query execution failed');
-      }
-    } catch (e) {
-      setDbError(e.message);
-    } finally {
-      setIsQueryLoading(false);
     }
   };
 
@@ -938,10 +872,6 @@ export default function App() {
     setCurrentView(menuId);
     setActiveAssignment(null);
     setMobileMenuOpen(false);
-    if (menuId === 'database') {
-      fetchDbOverview();
-      fetchDbTable(selectedDbTable || 'USERS');
-    }
   };
 
   const handleOpenWorkspace = (assignment) => {
@@ -1017,7 +947,6 @@ export default function App() {
                 <select className="form-select" value={regRole} onChange={e => setRegRole(e.target.value)}>
                   <option value="STUDENT">STUDENT</option>
                   <option value="EXPERT">EXPERT</option>
-                  <option value="ADMIN">ADMIN</option>
                 </select>
               </div>
             )}
@@ -3320,309 +3249,6 @@ export default function App() {
                       <strong style={{ fontSize: '0.9rem', color: 'var(--accent-primary)' }}>$150.00 USD</strong>
                     </div>
                   </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* VIEW: DATABASE MANAGEMENT & EXPLORER (ADMIN ONLY) */}
-          {currentView === 'database' && !activeAssignment && user?.role === 'ADMIN' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-              {/* Database Overview Banner */}
-              <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      <h3 style={{ fontSize: '1.3rem', fontWeight: '800', margin: 0, color: 'var(--text-primary)' }}>
-                        🗄️ Database Management & Schema Explorer
-                      </h3>
-                      <span className="badge badge-success" style={{ fontSize: '0.75rem', padding: '0.25rem 0.65rem', fontWeight: '700' }}>
-                        ✓ {dbOverview?.status || 'CONNECTED & HEALTHY'}
-                      </span>
-                    </div>
-                    <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginTop: '0.35rem', margin: 0 }}>
-                      Inspect tables, live records, query database entities, and access the built-in web console.
-                    </p>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                    <a
-                      href="http://localhost:8080/h2-console"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn btn-primary"
-                      style={{ padding: '0.45rem 0.9rem', fontSize: '0.82rem', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}
-                    >
-                      🚀 Open H2 Web Console
-                    </a>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem' }}
-                      onClick={() => { fetchDbOverview(); fetchDbTable(selectedDbTable || 'USERS'); }}
-                    >
-                      🔄 Refresh Database
-                    </button>
-                  </div>
-                </div>
-
-                {/* H2 Console Login Instructions Banner */}
-                <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 'var(--radius-sm)', padding: '0.85rem 1.1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <span style={{ fontSize: '1.2rem' }}>💡</span>
-                    <div>
-                      <strong style={{ fontSize: '0.84rem', color: '#166534', display: 'block' }}>H2 Console Login Credentials:</strong>
-                      <span style={{ fontSize: '0.78rem', color: '#15803d' }}>
-                        In the H2 login form, change the JDBC URL to <strong><code>jdbc:h2:file:./data/av_overseas_db</code></strong> • <strong>User:</strong> <code>sa</code> • <strong>Password:</strong> <code>password</code>
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.74rem', padding: '0.3rem 0.65rem' }}
-                    onClick={() => navigator.clipboard.writeText('jdbc:h2:file:./data/av_overseas_db')}
-                  >
-                    📋 Copy JDBC URL
-                  </button>
-                </div>
-
-                {/* 4 Database Info Cards */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem' }}>
-                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #10b981', minHeight: 'auto' }}>
-                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Database Engine</span>
-                    <span className="metric-value" style={{ fontSize: '1.2rem', color: '#059669', fontWeight: '800', marginTop: '0.2rem' }}>
-                      {dbOverview?.databaseProductName || 'H2 Database'} {dbOverview?.databaseProductVersion ? `v${dbOverview.databaseProductVersion.split(' ')[0]}` : ''}
-                    </span>
-                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>PostgreSQL Compatibility Mode</span>
-                  </div>
-
-                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid var(--accent-primary)', minHeight: 'auto' }}>
-                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Managed Tables</span>
-                    <span className="metric-value" style={{ fontSize: '1.2rem', color: 'var(--accent-primary)', fontWeight: '800', marginTop: '0.2rem' }}>
-                      {dbOverview?.tableCount || (dbOverview?.tables || []).length || 9} Core Tables
-                    </span>
-                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Active JPA Entities & Schemas</span>
-                  </div>
-
-                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #6366f1', minHeight: 'auto' }}>
-                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Connection URL</span>
-                    <span className="metric-value" style={{ fontSize: '0.85rem', color: '#4f46e5', fontWeight: '700', marginTop: '0.35rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={dbOverview?.url || 'jdbc:h2:file:./data/av_overseas_db'}>
-                      {dbOverview?.url || 'jdbc:h2:file:./data/av_overseas_db'}
-                    </span>
-                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>User: sa • File persisted</span>
-                  </div>
-
-                  <div className="metric-card" style={{ padding: '0.85rem 1rem', background: '#ffffff', borderLeft: '3px solid #f59e0b', minHeight: 'auto' }}>
-                    <span className="metric-label" style={{ fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Database Size / Storage</span>
-                    <span className="metric-value" style={{ fontSize: '1.2rem', color: '#d97706', fontWeight: '800', marginTop: '0.2rem' }}>
-                      File: ./data
-                    </span>
-                    <span className="metric-desc" style={{ fontSize: '0.7rem', marginTop: '0.15rem' }}>Auto DDL Update Enabled</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Table Browser & Live Data Explorer */}
-              <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.25rem' }}>
-                  <div>
-                    <h4 style={{ fontSize: '1.05rem', fontWeight: '700', margin: 0, color: 'var(--text-primary)' }}>
-                      📋 Database Tables Explorer
-                    </h4>
-                    <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
-                      Select a table to inspect live records, schema columns, and current state.
-                    </p>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                    <input
-                      type="text"
-                      className="form-input"
-                      placeholder="🔍 Search in current table..."
-                      value={dbTableSearch}
-                      onChange={e => setDbTableSearch(e.target.value)}
-                      style={{ width: '220px', padding: '0.4rem 0.75rem', fontSize: '0.82rem', borderRadius: 'var(--radius-md)' }}
-                    />
-                  </div>
-                </div>
-
-                {/* Table Navigator Tabs */}
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.25rem', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-glass)' }}>
-                  {['USERS', 'ASSIGNMENTS', 'PAYMENTS', 'EXPERT_PAYOUTS', 'MEETINGS', 'EXPERT_AVAILABILITY', 'ASSIGNMENT_FILES', 'ASSIGNMENT_ACTIVITIES', 'NOTIFICATIONS'].map(tableName => {
-                    const summary = (dbOverview?.tables || []).find(t => t.tableName?.toUpperCase() === tableName);
-                    const isSelected = selectedDbTable === tableName;
-
-                    return (
-                      <button
-                        key={tableName}
-                        type="button"
-                        onClick={() => fetchDbTable(tableName)}
-                        style={{
-                          padding: '0.45rem 0.85rem',
-                          borderRadius: 'var(--radius-sm)',
-                          fontSize: '0.8rem',
-                          fontWeight: '700',
-                          border: isSelected ? '1px solid var(--accent-primary)' : '1px solid var(--border-glass)',
-                          background: isSelected ? 'var(--accent-primary)' : '#ffffff',
-                          color: isSelected ? '#ffffff' : 'var(--text-primary)',
-                          cursor: 'pointer',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '0.4rem',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <span>{tableName}</span>
-                        <span
-                          style={{
-                            fontSize: '0.7rem',
-                            background: isSelected ? 'rgba(255,255,255,0.25)' : '#f1f5f9',
-                            color: isSelected ? '#ffffff' : 'var(--text-secondary)',
-                            padding: '0.1rem 0.4rem',
-                            borderRadius: '10px'
-                          }}
-                        >
-                          {summary?.rowCount ?? 0}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Table Data View */}
-                {dbError && (
-                  <div style={{ background: '#fef2f2', border: '1px solid #fecaca', color: '#991b1b', padding: '0.75rem 1rem', borderRadius: 'var(--radius-sm)', marginBottom: '1rem', fontSize: '0.84rem' }}>
-                    ⚠️ {dbError}
-                  </div>
-                )}
-
-                <div className="table-container" style={{ border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', background: '#ffffff', overflowX: 'auto', maxHeight: '450px' }}>
-                  <table className="premium-table" style={{ margin: 0, width: '100%', fontSize: '0.8rem' }}>
-                    <thead style={{ position: 'sticky', top: 0, zIndex: 1, background: '#f8fafc' }}>
-                      <tr>
-                        {(dbTableData?.columns || []).map(col => (
-                          <th key={col} style={{ padding: '0.75rem 1rem', textTransform: 'uppercase', letterSpacing: '0.03em', fontSize: '0.72rem', whiteSpace: 'nowrap' }}>
-                            {col}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(dbTableData?.rows || [])
-                        .filter(row => {
-                          if (!dbTableSearch.trim()) return true;
-                          const s = dbTableSearch.toLowerCase();
-                          return Object.values(row).some(v => String(v || '').toLowerCase().includes(s));
-                        })
-                        .map((row, rIdx) => (
-                          <tr key={rIdx}>
-                            {(dbTableData?.columns || []).map(col => {
-                              const val = row[col];
-                              const strVal = val !== null && val !== undefined ? String(val) : '—';
-                              const isUuid = typeof strVal === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/i.test(strVal);
-                              const isRole = col.toLowerCase() === 'role';
-                              const isStatus = col.toLowerCase() === 'status';
-
-                              return (
-                                <td key={col} style={{ padding: '0.65rem 1rem', whiteSpace: 'nowrap' }}>
-                                  {isRole ? (
-                                    <span className={`badge ${val === 'ADMIN' ? 'badge-danger' : val === 'EXPERT' ? 'badge-info' : 'badge-success'}`} style={{ fontSize: '0.7rem' }}>
-                                      {val}
-                                    </span>
-                                  ) : isStatus ? (
-                                    <span className={`badge ${val === 'PAID' || val === 'COMPLETED' ? 'badge-success' : val === 'PENDING_PAYMENT' ? 'badge-danger' : 'badge-pending'}`} style={{ fontSize: '0.7rem' }}>
-                                      {val}
-                                    </span>
-                                  ) : isUuid ? (
-                                    <code style={{ fontSize: '0.74rem', background: '#f1f5f9', padding: '0.15rem 0.35rem', borderRadius: '4px' }} title={strVal}>
-                                      {strVal.slice(0, 8)}...
-                                    </code>
-                                  ) : (
-                                    <span title={strVal} style={{ maxWidth: '280px', display: 'inline-block', overflow: 'hidden', textOverflow: 'ellipsis', verticalAlign: 'middle' }}>
-                                      {strVal}
-                                    </span>
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))}
-                      {(!dbTableData || (dbTableData?.rows || []).length === 0) && (
-                        <tr>
-                          <td colSpan={(dbTableData?.columns || ['']).length} style={{ textAlign: 'center', padding: '2.5rem', color: 'var(--text-muted)' }}>
-                            No records found in table <strong>{selectedDbTable}</strong>.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-
-              {/* Interactive SQL Query Runner */}
-              <div className="glass-panel" style={{ padding: '1.75rem 2rem' }}>
-                <h4 style={{ fontSize: '1.05rem', fontWeight: '700', marginBottom: '0.5rem', color: 'var(--text-primary)' }}>
-                  💻 Interactive SQL Query Console
-                </h4>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
-                  Execute read-only SQL queries to inspect schemas or test entity relationships.
-                </p>
-
-                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
-                    onClick={() => { setCustomSqlQuery('SELECT * FROM USERS'); handleExecuteCustomQuery('SELECT * FROM USERS'); }}
-                  >
-                    Select Users
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
-                    onClick={() => { setCustomSqlQuery('SELECT * FROM ASSIGNMENTS'); handleExecuteCustomQuery('SELECT * FROM ASSIGNMENTS'); }}
-                  >
-                    Select Assignments
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
-                    onClick={() => { setCustomSqlQuery('SELECT * FROM PAYMENTS'); handleExecuteCustomQuery('SELECT * FROM PAYMENTS'); }}
-                  >
-                    Select Payments
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ fontSize: '0.74rem', padding: '0.25rem 0.6rem' }}
-                    onClick={() => { setCustomSqlQuery('SELECT * FROM MEETINGS'); handleExecuteCustomQuery('SELECT * FROM MEETINGS'); }}
-                  >
-                    Select Meetings
-                  </button>
-                </div>
-
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={customSqlQuery}
-                    onChange={e => setCustomSqlQuery(e.target.value)}
-                    placeholder="e.g. SELECT * FROM USERS WHERE role = 'STUDENT'"
-                    style={{ fontFamily: 'monospace', fontSize: '0.85rem' }}
-                    onKeyDown={e => { if (e.key === 'Enter') handleExecuteCustomQuery(); }}
-                  />
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    onClick={() => handleExecuteCustomQuery()}
-                    disabled={isQueryLoading}
-                    style={{ padding: '0.5rem 1.25rem', whiteSpace: 'nowrap' }}
-                  >
-                    {isQueryLoading ? 'Running...' : 'Run Query'}
-                  </button>
                 </div>
               </div>
             </div>
