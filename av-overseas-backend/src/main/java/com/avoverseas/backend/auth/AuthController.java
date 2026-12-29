@@ -7,6 +7,7 @@ import com.avoverseas.backend.user.UserRepository;
 import com.avoverseas.backend.user.UserRole;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -138,6 +139,11 @@ public class AuthController {
             if (!isAdmin) {
                 return ResponseEntity.status(403).body("Public registration for Admin role is not allowed.");
             }
+        }
+
+        if (role == UserRole.ADMIN) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body("Admin accounts cannot be self-registered.");
         }
 
         User user = User.builder()

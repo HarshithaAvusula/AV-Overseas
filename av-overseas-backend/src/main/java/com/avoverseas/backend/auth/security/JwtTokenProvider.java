@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 
 @Component
@@ -22,8 +23,19 @@ public class JwtTokenProvider {
     private long jwtExpirationMs;
 
     private SecretKey getSigningKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
-        return Keys.hmacShaKeyFor(keyBytes);
+        try {
+            byte[] keyBytes = Decoders.BASE64.decode(jwtSecret);
+            if (keyBytes.length >= 32) {
+                return Keys.hmacShaKeyFor(keyBytes);
+            }
+        } catch (IllegalArgumentException ignored) {
+            // Fall through to raw UTF-8 bytes if not Base64-encoded
+        }
+        byte[] rawBytes = jwtSecret.getBytes(StandardCharsets.UTF_8);
+        if (rawBytes.length < 32) {
+            throw new IllegalStateException("JWT_SECRET must be at least 32 bytes (or Base64-encoded 256-bit key).");
+        }
+        return Keys.hmacShaKeyFor(rawBytes);
     }
 
     public String generateToken(String email, String role, String userId) {
