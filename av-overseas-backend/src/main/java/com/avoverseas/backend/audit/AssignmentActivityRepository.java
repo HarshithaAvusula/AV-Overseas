@@ -8,4 +8,5 @@ import java.util.UUID;
 @Repository
 public interface AssignmentActivityRepository extends JpaRepository<AssignmentActivity, UUID> {
     List<AssignmentActivity> findByAssignmentIdOrderByCreatedAtDesc(UUID assignmentId);
+    List<AssignmentActivity> findTop20ByOrderByCreatedAtDesc();
 }

@@ -5,6 +5,7 @@ import com.avoverseas.backend.assignment.AssignmentRepository;
 import com.avoverseas.backend.assignment.AssignmentStatus;
 import com.avoverseas.backend.audit.AssignmentActivity;
 import com.avoverseas.backend.audit.AssignmentActivityRepository;
+import com.avoverseas.backend.common.EmailService;
 import com.avoverseas.backend.notification.Notification;
 import com.avoverseas.backend.notification.NotificationRepository;
 import com.avoverseas.backend.user.User;
@@ -147,6 +148,9 @@ public class MeetingController {
     }
 
     // Schedule / Create New Meeting
+    @Autowired
+    private EmailService emailService;
+
     @PostMapping("/meetings/schedule")
     public ResponseEntity<?> scheduleMeeting(@RequestBody ScheduleMeetingRequest req) {
         User user = getAuthenticatedUser();
@@ -219,6 +223,20 @@ public class MeetingController {
                 .read(false)
                 .createdAt(Instant.now())
                 .build());
+
+        String studentEmail = userRepository.findById(studentId).map(User::getEmail).orElse(null);
+        String expertEmail = expertId != null ? userRepository.findById(expertId).map(User::getEmail).orElse(null) : null;
+        if (studentEmail != null) {
+            emailService.sendMeetingScheduledEmail(
+                    studentEmail,
+                    expertEmail,
+                    null,
+                    title,
+                    scheduledInstant.toString(),
+                    saved.getPlatform(),
+                    saved.getMeetingLink()
+            );
+        }
 
         return ResponseEntity.ok(mapToDTO(saved));
     }

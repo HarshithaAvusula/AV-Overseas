@@ -26,7 +26,7 @@ public class Notification {
     @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
-    @Column(nullable = false)
+    @Column(name = "is_read", nullable = false)
     private Boolean read;
 
     @Column(nullable = false)

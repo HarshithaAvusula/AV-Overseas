@@ -32,6 +32,22 @@ public class ChatMessage {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @Column(name = "is_read")
+    private Boolean isRead = false;
+
+    @Column(name = "attachment_url")
+    private String attachmentUrl;
+
+    @Column(name = "attachment_name")
+    private String attachmentName;
+
+    public Boolean getIsRead() { return isRead == null ? false : isRead; }
+    public void setIsRead(Boolean isRead) { this.isRead = isRead; }
+    public String getAttachmentUrl() { return attachmentUrl; }
+    public void setAttachmentUrl(String attachmentUrl) { this.attachmentUrl = attachmentUrl; }
+    public String getAttachmentName() { return attachmentName; }
+    public void setAttachmentName(String attachmentName) { this.attachmentName = attachmentName; }
+
     public ChatMessage() {
     }
 

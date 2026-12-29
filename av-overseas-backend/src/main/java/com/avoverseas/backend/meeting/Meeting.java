@@ -73,6 +73,22 @@ public class Meeting {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "attendance_status")
+    private String attendanceStatus = "PENDING";
+
+    @Column(name = "cancellation_reason", columnDefinition = "TEXT")
+    private String cancellationReason;
+
+    @Column(name = "timezone")
+    private String timezone = "Asia/Kolkata";
+
+    public String getAttendanceStatus() { return attendanceStatus == null ? "PENDING" : attendanceStatus; }
+    public void setAttendanceStatus(String attendanceStatus) { this.attendanceStatus = attendanceStatus; }
+    public String getCancellationReason() { return cancellationReason; }
+    public void setCancellationReason(String cancellationReason) { this.cancellationReason = cancellationReason; }
+    public String getTimezone() { return timezone == null ? "Asia/Kolkata" : timezone; }
+    public void setTimezone(String timezone) { this.timezone = timezone; }
+
     public Meeting() {
     }
 

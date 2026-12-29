@@ -55,6 +55,17 @@ public class Assignment {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    @Column(name = "priority")
+    private String priority = "MEDIUM";
+
+    @Column(name = "admin_flagged")
+    private Boolean adminFlagged = false;
+
+    public String getPriority() { return priority == null ? "MEDIUM" : priority; }
+    public void setPriority(String priority) { this.priority = priority; }
+    public Boolean getAdminFlagged() { return adminFlagged != null && adminFlagged; }
+    public void setAdminFlagged(Boolean adminFlagged) { this.adminFlagged = adminFlagged; }
+
     public Assignment() {
     }
 

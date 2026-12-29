@@ -27,6 +27,48 @@ public class User {
     @Column(nullable = false)
     private Instant createdAt;
 
+    @Column(name = "is_active")
+    private Boolean active = true;
+
+    @Column(name = "phone_number")
+    private String phoneNumber;
+
+    @Column(name = "qualifications")
+    private String qualifications;
+
+    @Column(name = "years_of_experience")
+    private Integer yearsOfExperience;
+
+    @Column(name = "specialization")
+    private String specialization;
+
+    @Column(name = "bio", columnDefinition = "TEXT")
+    private String bio;
+
+    @Column(name = "availability_status")
+    private String availabilityStatus = "AVAILABLE";
+
+    public Boolean getActive() {
+        return active == null ? true : active;
+    }
+
+    public void setActive(Boolean active) {
+        this.active = active;
+    }
+
+    public String getPhoneNumber() { return phoneNumber; }
+    public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
+    public String getQualifications() { return qualifications; }
+    public void setQualifications(String qualifications) { this.qualifications = qualifications; }
+    public Integer getYearsOfExperience() { return yearsOfExperience; }
+    public void setYearsOfExperience(Integer yearsOfExperience) { this.yearsOfExperience = yearsOfExperience; }
+    public String getSpecialization() { return specialization; }
+    public void setSpecialization(String specialization) { this.specialization = specialization; }
+    public String getBio() { return bio; }
+    public void setBio(String bio) { this.bio = bio; }
+    public String getAvailabilityStatus() { return availabilityStatus == null ? "AVAILABLE" : availabilityStatus; }
+    public void setAvailabilityStatus(String availabilityStatus) { this.availabilityStatus = availabilityStatus; }
+
     public User() {
     }
 

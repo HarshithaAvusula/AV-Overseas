@@ -2,33 +2,41 @@
 
 :root {
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  
+
   /* Color Palette (Light Theme Glassmorphism) */
   --bg-primary: #f8fafc;
   --bg-secondary: rgba(255, 255, 255, 0.7);
   --bg-tertiary: #ffffff;
-  
+
   --border-glass: rgba(0, 0, 0, 0.08);
   --border-focus: rgba(99, 102, 241, 0.5);
-  
-  --text-primary: #0f172a;      /* Slate-900 */
-  --text-secondary: #475569;    /* Slate-600 */
-  --text-muted: #94a3b8;        /* Slate-400 */
-  
+
+  --text-primary: #0f172a;
+  /* Slate-900 */
+  --text-secondary: #475569;
+  /* Slate-600 */
+  --text-muted: #94a3b8;
+  /* Slate-400 */
+
   /* Accent Colors */
-  --accent-primary: #4f46e5;    /* Premium Indigo */
+  --accent-primary: #4f46e5;
+  /* Premium Indigo */
   --accent-primary-hover: #3730a3;
-  --accent-success: #059669;    /* Emerald-600 */
-  --accent-warning: #d97706;    /* Amber-600 */
-  --accent-danger: #e11d48;     /* Rose-600 */
-  --accent-info: #0891b2;       /* Cyan-600 */
-  
+  --accent-success: #059669;
+  /* Emerald-600 */
+  --accent-warning: #d97706;
+  /* Amber-600 */
+  --accent-danger: #e11d48;
+  /* Rose-600 */
+  --accent-info: #0891b2;
+  /* Cyan-600 */
+
   --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.02);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
   --radius-full: 9999px;
-  
+
   --transition-smooth: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -38,13 +46,36 @@
   padding: 0;
 }
 
+html,
 body {
   font-family: var(--font-sans);
   background-color: var(--bg-primary);
   color: var(--text-primary);
   min-height: 100vh;
-  overflow-x: hidden;
+  max-width: 100vw;
+  overflow-x: clip;
   line-height: 1.5;
+}
+
+/* Zoom-safe layout defaults for all pages */
+.app-shell>*,
+.main-container,
+.glass-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+
+img,
+svg,
+video {
+  max-width: 100%;
+  height: auto;
+}
+
+table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
 /* Background Ambient Glows */
@@ -54,7 +85,7 @@ body {
   left: -10%;
   width: 50vw;
   height: 50vw;
-  background: radial-gradient(circle, rgba(99, 102, 241, 0.04) 0%, rgba(255,255,255,0) 70%);
+  background: radial-gradient(circle, rgba(99, 102, 241, 0.04) 0%, rgba(255, 255, 255, 0) 70%);
   z-index: -1;
   pointer-events: none;
 }
@@ -65,7 +96,7 @@ body {
   right: -10%;
   width: 50vw;
   height: 50vw;
-  background: radial-gradient(circle, rgba(6, 182, 212, 0.04) 0%, rgba(255,255,255,0) 70%);
+  background: radial-gradient(circle, rgba(6, 182, 212, 0.04) 0%, rgba(255, 255, 255, 0) 70%);
   z-index: -1;
   pointer-events: none;
 }
@@ -73,7 +104,7 @@ body {
 /* App Layout Grid Shell */
 .app-shell {
   display: grid;
-  grid-template-columns: 260px 1fr;
+  grid-template-columns: 210px 1fr;
   min-height: 100vh;
 }
 
@@ -92,7 +123,7 @@ body {
   height: 100vh;
   position: sticky;
   top: 0;
-  padding: 1.5rem 1rem;
+  padding: 0.75rem 0.75rem 1rem;
   z-index: 99;
 }
 
@@ -103,49 +134,55 @@ body {
     width: 260px;
     transition: var(--transition-smooth);
   }
+
   .sidebar.open {
     left: 0;
   }
 }
 
 .sidebar-logo {
-  font-size: 1.3rem;
+  font-size: 1rem;
   font-weight: 700;
-  letter-spacing: -0.5px;
+  letter-spacing: -0.3px;
   background: linear-gradient(to right, var(--accent-primary), var(--accent-info));
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
-  margin-bottom: 1.5rem;
-  padding-left: 0.75rem;
+  margin-bottom: 0.1rem;
+  padding-left: 0.6rem;
 }
 
 .sidebar-divider {
   height: 1px;
   background: var(--border-glass);
-  margin: 1rem 0;
+  margin: 0.35rem -0.75rem 0.5rem;
 }
 
 .sidebar-menu {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.15rem;
   flex: 1;
   overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.sidebar-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .sidebar-item {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.75rem 1rem;
+  gap: 0.6rem;
+  padding: 0.48rem 0.75rem;
   border-radius: var(--radius-sm);
   color: var(--text-secondary);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
   transition: var(--transition-smooth);
-  font-size: 0.9rem;
+  font-size: 0.84rem;
 }
 
 .sidebar-item:hover {
@@ -168,12 +205,10 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.75rem 2rem;
-  background: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-  box-shadow: 0 4px 20px -5px rgba(0, 0, 0, 0.03);
+  height: 60px;
+  padding: 0 1.5rem;
+  background: var(--bg-tertiary);
+  border-bottom: 1px solid var(--border-glass);
   position: sticky;
   top: 0;
   z-index: 90;
@@ -250,9 +285,20 @@ body {
 }
 
 @keyframes pulseGreen {
-  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-  70% { transform: scale(1); box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
-  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+  }
+
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+  }
+
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
 }
 
 /* Header Center: Omnibar / Quick Search */
@@ -466,9 +512,17 @@ body {
   text-transform: uppercase;
 }
 
-.role-tag-student { color: #059669; }
-.role-tag-expert { color: #4f46e5; }
-.role-tag-admin { color: #d97706; }
+.role-tag-student {
+  color: #059669;
+}
+
+.role-tag-expert {
+  color: #4f46e5;
+}
+
+.role-tag-admin {
+  color: #d97706;
+}
 
 /* Profile Dropdown Card */
 .profile-dropdown-card {
@@ -567,7 +621,7 @@ body {
 }
 
 .content-pane {
-  padding: 2rem 2.5rem;
+  padding: 0.85rem 1.15rem;
   flex: 1;
 }
 
@@ -585,20 +639,20 @@ body {
 /* Dashboard Metrics Row */
 .metrics-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 1.5rem;
-  margin-bottom: 2rem;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
 }
 
 .metric-card {
-  padding: 1.5rem;
+  padding: 1rem 1.15rem;
   background: #ffffff;
   border: 1px solid var(--border-glass);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-premium);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
 .metric-label {
@@ -610,7 +664,7 @@ body {
 }
 
 .metric-value {
-  font-size: 1.75rem;
+  font-size: 1.45rem;
   font-weight: 700;
   color: var(--text-primary);
 }
@@ -633,7 +687,9 @@ body {
   color: var(--text-secondary);
 }
 
-.form-input, .form-textarea, .form-select {
+.form-input,
+.form-textarea,
+.form-select {
   width: 100%;
   background: #ffffff;
   border: 1px solid var(--border-glass);
@@ -645,7 +701,9 @@ body {
   font-size: 0.95rem;
 }
 
-.form-input:focus, .form-textarea:focus, .form-select:focus {
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
   outline: none;
   border-color: var(--border-focus);
   box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
@@ -1162,16 +1220,35 @@ body {
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px) scale(0.96); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.96);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(40px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
